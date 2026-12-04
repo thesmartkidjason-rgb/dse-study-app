@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c2470"/><stop offset="1" stop-color="#5a2350"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#ff4f7b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="470" r="300" fill="#14182f" stroke="url(#ring)" stroke-width="44"/>
+  <line x1="512" y1="470" x2="512" y2="270" stroke="#eef0ff" stroke-width="40" stroke-linecap="round"/>
+  <line x1="512" y1="470" x2="650" y2="560" stroke="#ff7a59" stroke-width="40" stroke-linecap="round"/>
+  <circle cx="512" cy="470" r="30" fill="#ff7a59"/>
+  <text x="512" y="900" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="150" font-weight="800" fill="#eef0ff">DSE</text>
+</svg>

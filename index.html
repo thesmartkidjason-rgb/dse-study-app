@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>DSE Countdown</title>
+<meta name="description" content="2027 HKDSE countdown with hourly motivation, HKT clock and study timer">
+<meta name="theme-color" content="#0f1222">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DSE Countdown">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root{
+    --bg:#0f1222; --bg2:#171b31; --card:#1d2240; --line:#2b3260;
+    --text:#eef0ff; --muted:#9aa1c9; --accent:#ff7a59; --accent2:#7c6cff;
+    --good:#3ddc97; --warn:#ffc857; --bad:#ff5d73;
+    --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  body{background:radial-gradient(1200px 600px at 10% -10%,#2a2366 0%,transparent 60%),
+       radial-gradient(900px 500px at 110% 10%,#4a1f3d 0%,transparent 55%),var(--bg);
+       background-attachment:fixed}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  input{font:inherit;color:inherit}
+  .app{max-width:1100px;margin:0 auto;padding:calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 96px)}
+
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+  header h1{font-size:22px;margin:0;letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  .hkt-mini{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;text-align:right}
+  .quote{position:relative;background:linear-gradient(135deg,#2c2470,#5a2350);border:1px solid #ffffff1a;
+    border-radius:20px;padding:18px 18px 14px;margin-bottom:18px;overflow:hidden}
+  .quote::before{content:"“";position:absolute;right:12px;top:-28px;font-size:140px;opacity:.12;font-family:Georgia,serif}
+  .quote .tag{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:#ffd2c4;opacity:.9}
+  .quote p{font-size:19px;line-height:1.4;margin:8px 0 6px;font-weight:600}
+  .quote .who{color:#ffd2c4;font-size:14px}
+  .quote .urge{margin-top:10px;font-size:14px;background:#00000033;border-radius:12px;padding:8px 10px}
+  .quote .next{font-size:12px;color:#ffffffaa;margin-top:8px;font-variant-numeric:tabular-nums}
+
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h2{font-size:17px;margin:4px 0 12px;color:var(--muted);font-weight:600}
+
+  .hero{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:16px;text-align:center}
+  .hero .lbl{color:var(--muted);font-size:14px}
+  .hero .name{font-size:20px;font-weight:700;margin:4px 0 10px}
+  .big{display:flex;justify-content:center;gap:10px;font-variant-numeric:tabular-nums}
+  .big div{background:var(--bg2);border-radius:14px;padding:10px 6px;min-width:70px}
+  .big b{display:block;font-size:34px;line-height:1.1}
+  .big small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 12px 18px;position:relative;overflow:hidden}
+  .card .bar{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c,var(--accent))}
+  .card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card .sub{font-weight:700;font-size:16px}
+  .card .date{color:var(--muted);font-size:12px;white-space:nowrap}
+  .card .days{font-size:40px;font-weight:800;margin:6px 0 0;font-variant-numeric:tabular-nums;color:var(--c,var(--text))}
+  .card .days span{font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
+  .card .hms{font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+  .card .prog{height:6px;background:var(--bg2);border-radius:6px;margin-top:10px;overflow:hidden}
+  .card .prog i{display:block;height:100%;background:var(--c,var(--accent));border-radius:6px}
+  .card.done{opacity:.55}
+  .card.done .days{font-size:24px}
+
+  .clock-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .clock{width:min(84vw,62vh,520px);aspect-ratio:1}
+  .digital{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .digital small{font-size:20px;color:var(--accent);margin-left:6px}
+  .dateline{color:var(--muted);margin-top:-8px}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
+
+  .timer-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+  .ring{position:relative;width:min(78vw,48vh,420px);aspect-ratio:1}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .t b{font-size:clamp(40px,12vw,72px);font-variant-numeric:tabular-nums;font-weight:700}
+  .ring .t span{color:var(--muted);font-size:14px}
+  .picker{display:flex;gap:14px;align-items:center}
+  .col{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .col button{width:64px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px}
+  .col button:active{background:var(--line)}
+  .col input{width:64px;height:54px;text-align:center;font-size:30px;font-weight:700;background:var(--bg2);
+    border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .col input::-webkit-outer-spin-button,.col input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .col small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+  .colon{font-size:30px;font-weight:700;color:var(--muted);margin-top:-6px}
+  .presets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .presets button{padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}
+  .presets button:active{background:var(--line)}
+  button:disabled{opacity:.4}
+  .controls{display:flex;gap:12px}
+  .btn{padding:14px 26px;border-radius:16px;font-weight:700;font-size:17px;background:var(--card);border:1px solid var(--line)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),#ff4f7b);border:0;min-width:140px}
+  .opt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+
+  .row{display:grid;grid-template-columns:1fr 150px 100px 40px;gap:8px;align-items:center;margin-bottom:8px}
+  .row input{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0;width:100%}
+  .row .del{width:40px;height:40px;border-radius:10px;background:#ff5d7322;color:var(--bad);font-size:20px}
+  @media (max-width:560px){.row{grid-template-columns:1fr 1fr 40px}.row .name{grid-column:1/-1}}
+  .section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+  .section p{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0}
+
+  nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--safe-b) + 10px);
+    display:flex;gap:4px;background:#171b31e6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:22px;padding:6px;z-index:10}
+  nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 12px;border-radius:16px;
+    font-size:11px;color:var(--muted);min-width:70px}
+  nav button svg{width:22px;height:22px}
+  nav button.active{background:var(--line);color:var(--text)}
+
+  .overlay{position:fixed;inset:0;background:#0f1222f2;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:16px;z-index:20;text-align:center;padding:24px}
+  .overlay.show{display:flex}
+  .overlay h3{font-size:40px;margin:0}
+  .overlay p{color:var(--muted);max-width:420px;font-size:17px;line-height:1.5}
+  .pulse{width:110px;height:110px;border-radius:50%;background:var(--accent);animation:pulse 1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #ff7a59aa}100%{box-shadow:0 0 0 40px #ff7a5900}}
+
+  /* On Clock / Timer tabs, shrink the quote banner so the main content fits on screen */
+  body.compact .quote{padding:12px 14px;margin-bottom:12px}
+  body.compact .quote p{font-size:15px;margin:4px 0 2px}
+  body.compact .quote .urge, body.compact .quote .next, body.compact .quote .tag, body.compact .quote::before{display:none}
+  body.compact .quote .who{font-size:12px}
+  body.compact .clock{width:min(84vw,50vh,520px)}
+  body.compact .digital{font-size:36px}
+  body.compact .timer-wrap{gap:10px}
+  body.compact .ring{width:min(70vw,32vh,420px)}
+  @media (max-height:760px){ body.compact .col button{height:34px} body.compact .col input{height:46px} }
+
+  @media (min-width:820px){
+    .quote p{font-size:23px}
+    .big b{font-size:48px}.big div{min-width:100px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>DSE <span>2027</span> Countdown</h1>
+    <div class="hkt-mini" id="miniClock">--:--</div>
+  </header>
+
+  <section class="quote" id="quoteBox">
+    <div class="tag">⏰ This hour's motivation</div>
+    <p id="quoteText"></p>
+    <div class="who" id="quoteWho"></div>
+    <div class="urge" id="quoteUrge"></div>
+    <div class="next" id="quoteNext"></div>
+  </section>
+
+  <main>
+  <!-- COUNTDOWN -->
+  <section class="view active" id="view-countdown">
+    <div class="hero" id="hero"></div>
+    <h2>Every subject</h2>
+    <div class="grid" id="subjectGrid"></div>
+  </section>
+
+  <!-- CLOCK -->
+  <section class="view" id="view-clock">
+    <div class="clock-wrap">
+      <span class="pill">Hong Kong Time · HKT (UTC+8)</span>
+      <svg class="clock" viewBox="0 0 200 200" id="clockSvg">
+        <defs>
+          <radialGradient id="face" cx="50%" cy="40%" r="65%">
+            <stop offset="0%" stop-color="#262c55"/><stop offset="100%" stop-color="#14182f"/>
+          </radialGradient>
+        </defs>
+        <circle cx="100" cy="100" r="97" fill="url(#face)" stroke="#3a4280" stroke-width="2"/>
+        <g id="ticks"></g>
+        <g id="nums"></g>
+        <text x="100" y="66" text-anchor="middle" font-size="7" fill="#9aa1c9" letter-spacing="1">HKT</text>
+        <text x="100" y="140" text-anchor="middle" font-size="9" fill="#ff7a59" font-weight="700" id="ampm">AM</text>
+        <line id="hHand" x1="100" y1="108" x2="100" y2="52" stroke="#eef0ff" stroke-width="5" stroke-linecap="round"/>
+        <line id="mHand" x1="100" y1="112" x2="100" y2="28" stroke="#c9ceff" stroke-width="3.2" stroke-linecap="round"/>
+        <line id="sHand" x1="100" y1="118" x2="100" y2="20" stroke="#ff7a59" stroke-width="1.4" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="4.5" fill="#ff7a59"/><circle cx="100" cy="100" r="1.8" fill="#14182f"/>
+      </svg>
+      <div class="digital" id="digital">--:--:--</div>
+      <div class="dateline" id="dateline"></div>
+    </div>
+  </section>
+
+  <!-- TIMER -->
+  <section class="view" id="view-timer">
+    <div class="timer-wrap">
+      <div class="ring">
+        <svg viewBox="0 0 200 200">
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff7a59"/><stop offset="100%" stop-color="#7c6cff"/></linearGradient></defs>
+          <circle cx="100" cy="100" r="88" fill="none" stroke="#2b3260" stroke-width="12"/>
+          <circle id="ringFg" cx="100" cy="100" r="88" fill="none" stroke="url(#rg)" stroke-width="12" stroke-linecap="round"
+                  stroke-dasharray="552.92" stroke-dashoffset="0"/>
+        </svg>
+        <div class="t"><b id="timerDisplay">25:00</b><span id="timerState">Ready</span></div>
+      </div>
+
+      <div class="picker" id="picker">
+        <div class="col"><button data-step="h" data-d="1">＋</button><input id="inH" type="number" inputmode="numeric" min="0" max="23" value="0"><button data-step="h" data-d="-1">－</button><small>hours</small></div>
+        <div class="colon">:</div>
+        <div class="col"><button data-step="m" data-d="1">＋</button><input id="inM" type="number" inputmode="numeric" min="0" max="59" value="25"><button data-step="m" data-d="-1">－</button><small>min</small></div>
+        <div class="colon">:</div>
+        <div class="col"><button data-step="s" data-d="1">＋</button><input id="inS" type="number" inputmode="numeric" min="0" max="59" value="0"><button data-step="s" data-d="-1">－</button><small>sec</small></div>
+      </div>
+
+      <div class="presets" id="presets">
+        <button data-min="5">5 min</button><button data-min="15">15 min</button><button data-min="25">25 min 🍅</button>
+        <button data-min="45">45 min</button><button data-min="60">1 hr</button><button data-min="90">1.5 hr</button>
+        <button data-min="120">2 hr (paper)</button>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="btnReset">Reset</button>
+        <button class="btn primary" id="btnStart">Start</button>
+      </div>
+      <label class="opt"><input type="checkbox" id="keepAwake" checked> Keep screen on while timer runs</label>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="section">
+      <h2 style="margin-top:0">Exam subjects</h2>
+      <p>Edit names, dates and start times (Hong Kong time). Changes save automatically on this device.</p>
+      <div id="rows"></div>
+      <div class="controls" style="margin-top:12px;flex-wrap:wrap">
+        <button class="btn" id="btnAdd">＋ Add subject</button>
+        <button class="btn" id="btnDefaults">Restore DSE 2027 defaults</button>
+      </div>
+    </div>
+    <div class="section">
+      <h2 style="margin-top:0">Install on iPhone / iPad</h2>
+      <p>Open this page in <b>Safari</b> → tap the <b>Share</b> button → <b>Add to Home Screen</b>. It opens full-screen like a real app and works offline.</p>
+    </div>
+  </section>
+  </main>
+</div>
+
+<nav id="tabs">
+  <button class="active" data-view="countdown"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2h12M6 22h12M7 2c0 5 10 7 10 10S7 17 7 22M17 2c0 5-10 7-10 10s10 5 10 10"/></svg>Countdown</button>
+  <button data-view="clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Clock</button>
+  <button data-view="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M9 2h6M12 2v3"/></svg>Timer</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#171b31"/><circle cx="15" cy="12" r="2" fill="#171b31"/><circle cx="8" cy="18" r="2" fill="#171b31"/></svg>Subjects</button>
+</nav>
+
+<div class="overlay" id="alarm">
+  <div class="pulse"></div>
+  <h3>Time's up! ⏰</h3>
+  <p id="alarmMsg">Great session. Take a short break, then get back to it.</p>
+  <button class="btn primary" id="btnStopAlarm">OK</button>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const HK_OFFSET = 8 * 3600 * 1000; // Hong Kong has no daylight saving: always UTC+8
+const COLORS = ['#ff7a59','#ffc857','#3ddc97','#4cc9f0','#7c6cff','#ff5d9e','#a0e85b','#f78c6b'];
+const DEFAULT_SUBJECTS = [
+  { name: 'English Paper 1 & 2', date: '2027-04-09', time: '08:30' },
+  { name: 'English Paper 3',     date: '2027-04-10', time: '08:30' },
+  { name: 'Maths (Compulsory)',  date: '2027-04-12', time: '08:30' },
+  { name: 'Physics',             date: '2027-04-21', time: '08:30' },
+  { name: 'Economics',           date: '2027-04-22', time: '08:30' },
+  { name: 'BAFS',                date: '2027-04-26', time: '08:30' },
+];
+// Progress bars are measured from the start of your countdown plan
+const PLAN_START = Date.parse('2026-10-12T00:00:00+08:00');
+
+const QUOTES = [
+  ["The secret of getting ahead is getting started.","Mark Twain"],
+  ["It always seems impossible until it's done.","Nelson Mandela"],
+  ["Don't watch the clock; do what it does. Keep going.","Sam Levenson"],
+  ["Success is the sum of small efforts, repeated day in and day out.","Robert Collier"],
+  ["The pain of studying is temporary. The pain of regret lasts much longer.","Unknown"],
+  ["Discipline is choosing between what you want now and what you want most.","Unknown"],
+  ["You don't have to be great to start, but you have to start to be great.","Zig Ziglar"],
+  ["Push yourself, because no one else is going to do it for you.","Unknown"],
+  ["Dream big. Work hard. Stay focused.","Unknown"],
+  ["The expert in anything was once a beginner.","Helen Hayes"],
+  ["Study while others are sleeping; work while others are loafing.","William A. Ward"],
+  ["Hard work beats talent when talent doesn't work hard.","Tim Notke"],
+  ["A year from now you will wish you had started today.","Karen Lamb"],
+  ["Small daily improvements are the key to staggering long-term results.","Unknown"],
+  ["Focus on being productive instead of busy.","Tim Ferriss"],
+  ["Your future self is watching you right now. Make them proud.","Unknown"],
+  ["Motivation gets you going, but discipline keeps you growing.","John C. Maxwell"],
+  ["Do something today that your future self will thank you for.","Sean Patrick Flanery"],
+  ["Excuses don't get results. Put the phone down and open the past paper.","Your DSE Coach"],
+  ["Every past paper you finish is one less surprise on exam day.","Your DSE Coach"],
+  ["Doubt kills more dreams than failure ever will.","Suzy Kassem"],
+  ["It's not about having time. It's about making time.","Unknown"],
+  ["Strive for progress, not perfection.","Unknown"],
+  ["Success doesn't come from what you do occasionally, it comes from what you do consistently.","Marie Forleo"],
+  ["The future depends on what you do today.","Mahatma Gandhi"],
+  ["Don't stop when you're tired. Stop when you're done.","Unknown"],
+  ["Great things never come from comfort zones.","Unknown"],
+  ["Wake up with determination. Go to bed with satisfaction.","Unknown"],
+  ["Mistakes are proof that you are trying. Now update your error book.","Your DSE Coach"],
+  ["There are no shortcuts to any place worth going.","Beverly Sills"],
+  ["Believe you can and you're halfway there.","Theodore Roosevelt"],
+  ["The harder you work for something, the greater you'll feel when you achieve it.","Unknown"],
+  ["Be stronger than your strongest excuse.","Unknown"],
+  ["One hour of focused study beats three hours of distracted study.","Your DSE Coach"],
+  ["What you do today can improve all your tomorrows.","Ralph Marston"],
+  ["Start where you are. Use what you have. Do what you can.","Arthur Ashe"],
+  ["Concentrate all your thoughts upon the work at hand.","Alexander Graham Bell"],
+  ["Opportunities don't happen. You create them.","Chris Grosser"],
+  ["The beautiful thing about learning is that nobody can take it away from you.","B.B. King"],
+  ["Fall seven times, stand up eight.","Japanese proverb"],
+  ["Someday is not a day of the week. Today is.","Unknown"],
+  ["You are one study session away from a better mood.","Your DSE Coach"],
+  ["Champions keep playing until they get it right.","Billie Jean King"],
+  ["It does not matter how slowly you go as long as you do not stop.","Confucius"],
+  ["勤有功，戲無益。Diligence pays off; play brings no gain.","《三字經》"],
+  ["書山有路勤為徑，學海無涯苦作舟。","韓愈"],
+  ["只要功夫深，鐵杵磨成針。With enough effort, an iron rod becomes a needle.","Chinese proverb"],
+  ["寶劍鋒從磨礪出，梅花香自苦寒來。","Chinese proverb"],
+];
+
+const URGES = [
+  d => `⏳ Only <b>${d.days} days</b> until ${d.name}. Every hour counts. Start now.`,
+  d => `🔥 ${d.name} is in <b>${d.days} days</b>. Close social media and do one past-paper section.`,
+  d => `📚 <b>${d.hours.toLocaleString()} hours</b> left before ${d.name}. How many will you actually use?`,
+  d => `🎯 ${d.days} days to ${d.name}. Pick ONE topic and master it this hour.`,
+  d => `⚡ Other candidates are studying right now. ${d.days} days to ${d.name}.`,
+  d => `✍️ ${d.days} days left. Finish one timed question before this hour ends.`,
+];
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+// A Date whose UTC fields equal Hong Kong wall-clock time (independent of the device's time zone)
+const hkNow = () => new Date(Date.now() + HK_OFFSET);
+const examTime = s => Date.parse(`${s.date}T${s.time || '08:30'}:00+08:00`);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function loadSubjects() {
+  try { const s = JSON.parse(localStorage.getItem('subjects')); if (Array.isArray(s) && s.length) return s; } catch (e) {}
+  return DEFAULT_SUBJECTS.map(x => ({...x}));
+}
+let subjects = loadSubjects();
+const saveSubjects = () => localStorage.setItem('subjects', JSON.stringify(subjects));
+const sorted = () => subjects.map((s, i) => ({...s, color: COLORS[i % COLORS.length], t: examTime(s)}))
+                             .filter(s => !isNaN(s.t)).sort((a, b) => a.t - b.t);
+
+function split(ms) {
+  ms = Math.max(0, ms);
+  const sec = Math.floor(ms / 1000);
+  return { d: Math.floor(sec / 86400), h: Math.floor(sec % 86400 / 3600), m: Math.floor(sec % 3600 / 60), s: sec % 60 };
+}
+const fmtDate = t => new Date(t + HK_OFFSET).toLocaleDateString('en-GB', {timeZone:'UTC', weekday:'short', day:'numeric', month:'short', year:'numeric'});
+const fmt12 = t => { const d = new Date(t + HK_OFFSET), H = d.getUTCHours(); return `${H % 12 || 12}:${pad(d.getUTCMinutes())} ${H < 12 ? 'AM' : 'PM'}`; };
+
+/* ================= TABS ================= */
+let currentView = 'countdown';
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  currentView = b.dataset.view;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + currentView));
+  localStorage.setItem('view', currentView);
+  document.body.classList.toggle('compact', currentView === 'clock' || currentView === 'timer');
+  if (currentView === 'clock') clockLoop();
+  if (currentView === 'settings') renderRows();
+  window.scrollTo(0, 0);
+}));
+
+/* ================= HOURLY QUOTE ================= */
+let lastHourIdx = -1;
+function renderQuote() {
+  const hourIdx = Math.floor((Date.now() + HK_OFFSET) / 3600000);
+  const now = hkNow();
+  $('#quoteNext').textContent = `New quote in ${59 - now.getUTCMinutes()}m ${pad(59 - now.getUTCSeconds())}s`;
+  if (hourIdx === lastHourIdx) return;
+  lastHourIdx = hourIdx;
+  // Changes every hour on the hour (HKT); same quote on iPhone and iPad during the same hour
+  const q = QUOTES[(hourIdx * 7919 + 13) % QUOTES.length];
+  $('#quoteText').textContent = q[0];
+  $('#quoteWho').textContent = '— ' + q[1];
+  const next = sorted().find(s => s.t > Date.now());
+  if (next) {
+    const ms = next.t - Date.now();
+    const d = { name: esc(next.name), days: Math.floor(ms / 86400000), hours: Math.floor(ms / 3600000) };
+    $('#quoteUrge').innerHTML = URGES[hourIdx % URGES.length](d);
+  } else {
+    $('#quoteUrge').innerHTML = '🎉 All exams finished. You did it. Be proud of yourself!';
+  }
+}
+
+/* ================= COUNTDOWN ================= */
+function renderCountdown() {
+  const now = Date.now();
+  const list = sorted();
+  const next = list.find(s => s.t > now);
+  const hero = $('#hero');
+  if (next) {
+    const p = split(next.t - now);
+    hero.innerHTML = `<div class="lbl">Next paper · ${fmtDate(next.t)} · ${fmt12(next.t)} HKT</div>
+      <div class="name" style="color:${next.color}">${esc(next.name)}</div>
+      <div class="big"><div><b>${p.d}</b><small>days</small></div><div><b>${pad(p.h)}</b><small>hours</small></div>
+      <div><b>${pad(p.m)}</b><small>min</small></div><div><b>${pad(p.s)}</b><small>sec</small></div></div>`;
+  } else {
+    hero.innerHTML = `<div class="name">🎉 All exams finished!</div><div class="lbl">Add new dates in the Subjects tab.</div>`;
+  }
+  $('#subjectGrid').innerHTML = list.map(s => {
+    const ms = s.t - now, p = split(ms);
+    const pct = Math.min(100, Math.max(0, (now - PLAN_START) / (s.t - PLAN_START) * 100));
+    if (ms <= 0) return `<div class="card done" style="--c:${s.color}"><div class="bar"></div>
+      <div class="top"><div class="sub">${esc(s.name)}</div><div class="date">${fmtDate(s.t)}</div></div>
+      <div class="days">✓ Finished</div></div>`;
+    return `<div class="card" style="--c:${s.color}"><div class="bar"></div>
+      <div class="top"><div class="sub">${esc(s.name)}</div><div class="date">${fmtDate(s.t)}</div></div>
+      <div class="days">${p.d}<span>day${p.d === 1 ? '' : 's'}</span></div>
+      <div class="hms">${pad(p.h)}h ${pad(p.m)}m ${pad(p.s)}s · starts ${fmt12(s.t)}</div>
+      <div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
+  }).join('');
+}
+
+/* ================= CLOCK (12-hour analog, HKT) ================= */
+(function buildFace() {
+  let ticks = '', nums = '';
+  for (let i = 0; i < 60; i++) {
+    const big = i % 5 === 0, a = i * 6 * Math.PI / 180;
+    const r1 = big ? 82 : 87, r2 = 92;
+    ticks += `<line x1="${(100 + r1 * Math.sin(a)).toFixed(2)}" y1="${(100 - r1 * Math.cos(a)).toFixed(2)}" x2="${(100 + r2 * Math.sin(a)).toFixed(2)}" y2="${(100 - r2 * Math.cos(a)).toFixed(2)}" stroke="${big ? '#c9ceff' : '#4a5290'}" stroke-width="${big ? 2.2 : 1}" stroke-linecap="round"/>`;
+  }
+  for (let n = 1; n <= 12; n++) {
+    const a = n * 30 * Math.PI / 180;
+    nums += `<text x="${(100 + 70 * Math.sin(a)).toFixed(2)}" y="${(100 - 70 * Math.cos(a) + 5).toFixed(2)}" text-anchor="middle" font-size="14" font-weight="600" fill="#eef0ff">${n}</text>`;
+  }
+  $('#ticks').innerHTML = ticks; $('#nums').innerHTML = nums;
+})();
+let clockRAF = null;
+function drawClock() {
+  const t = hkNow();
+  const s = t.getUTCSeconds() + t.getUTCMilliseconds() / 1000, m = t.getUTCMinutes() + s / 60, h = (t.getUTCHours() % 12) + m / 60;
+  $('#sHand').setAttribute('transform', `rotate(${s * 6} 100 100)`);
+  $('#mHand').setAttribute('transform', `rotate(${m * 6} 100 100)`);
+  $('#hHand').setAttribute('transform', `rotate(${h * 30} 100 100)`);
+  const H = t.getUTCHours(), ap = H < 12 ? 'AM' : 'PM';
+  $('#ampm').textContent = ap;
+  $('#digital').innerHTML = `${H % 12 || 12}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}<small>${ap}</small>`;
+  $('#dateline').textContent = t.toLocaleDateString('en-GB', {timeZone:'UTC', weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+function clockLoop() {
+  cancelAnimationFrame(clockRAF);
+  const step = () => { drawClock(); if (currentView === 'clock' && !document.hidden) clockRAF = requestAnimationFrame(step); };
+  step();
+}
+function renderMini() { $('#miniClock').innerHTML = `${fmt12(Date.now())}<br>HKT`; }
+
+/* ================= TIMER ================= */
+const CIRC = 2 * Math.PI * 88;
+let timer;
+try { timer = JSON.parse(localStorage.getItem('timer')); } catch (e) {}
+if (!timer || typeof timer.duration !== 'number') timer = { duration: 25 * 60000, remaining: 25 * 60000, endAt: null };
+const saveTimer = () => localStorage.setItem('timer', JSON.stringify(timer));
+const inH = $('#inH'), inM = $('#inM'), inS = $('#inS');
+let audioCtx = null, alarmInterval = null, wakeLock = null;
+
+function setPickerFrom(ms) { const p = split(ms); inH.value = p.d * 24 + p.h; inM.value = p.m; inS.value = p.s; }
+function readPicker() {
+  const clamp = (v, max) => Math.min(max, Math.max(0, parseInt(v, 10) || 0));
+  return (clamp(inH.value, 23) * 3600 + clamp(inM.value, 59) * 60 + clamp(inS.value, 59)) * 1000;
+}
+function applyPicker() {
+  if (timer.endAt) return;
+  timer.duration = timer.remaining = readPicker(); setPickerFrom(timer.duration); saveTimer(); renderTimer();
+}
+document.querySelectorAll('#picker button').forEach(b => b.addEventListener('click', () => {
+  if (timer.endAt) return;
+  const k = b.dataset.step, el = { h: inH, m: inM, s: inS }[k], max = k === 'h' ? 23 : 59;
+  let v = (parseInt(el.value, 10) || 0) + (+b.dataset.d) * (k === 's' ? 5 : 1);
+  if (v > max) v = 0; if (v < 0) v = k === 's' ? 55 : max;
+  el.value = v; applyPicker();
+}));
+[inH, inM, inS].forEach(el => { el.addEventListener('change', applyPicker); el.addEventListener('focus', () => el.select()); });
+document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => {
+  if (timer.endAt) return;
+  setPickerFrom(+b.dataset.min * 60000); applyPicker();
+}));
+
+$('#btnStart').addEventListener('click', () => {
+  unlockAudio();
+  if (timer.endAt) {               // pause
+    timer.remaining = Math.max(0, timer.endAt - Date.now()); timer.endAt = null; releaseWake();
+  } else {                         // start / resume
+    if (timer.remaining <= 0) timer.remaining = timer.duration;
+    if (timer.remaining <= 0) return;
+    timer.endAt = Date.now() + timer.remaining; requestWake();
+  }
+  saveTimer(); renderTimer();
+});
+$('#btnReset').addEventListener('click', () => {
+  timer.endAt = null; timer.remaining = timer.duration; releaseWake(); saveTimer(); renderTimer();
+});
+
+function renderTimer() {
+  const running = !!timer.endAt;
+  let rem = running ? timer.endAt - Date.now() : timer.remaining;
+  if (running && rem <= 0) { timer.endAt = null; timer.remaining = 0; saveTimer(); releaseWake(); fireAlarm(); rem = 0; }
+  const p = split(running ? rem + 999 : rem); // round up while running
+  const totalH = p.d * 24 + p.h;
+  $('#timerDisplay').textContent = totalH ? `${totalH}:${pad(p.m)}:${pad(p.s)}` : `${pad(p.m)}:${pad(p.s)}`;
+  const frac = timer.duration ? Math.max(0, rem) / timer.duration : 0;
+  $('#ringFg').setAttribute('stroke-dashoffset', (CIRC * (1 - frac)).toFixed(2));
+  $('#timerState').textContent = timer.endAt ? 'Focus · ends ' + fmt12(timer.endAt) : (rem === 0 ? 'Done' : (rem < timer.duration ? 'Paused' : 'Ready'));
+  $('#btnStart').textContent = timer.endAt ? 'Pause' : (rem > 0 && rem < timer.duration ? 'Resume' : 'Start');
+  const lock = !!timer.endAt;
+  document.querySelectorAll('#picker button, #presets button').forEach(b => b.disabled = lock);
+  [inH, inM, inS].forEach(el => el.disabled = lock);
+}
+
+function unlockAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(); g.gain.value = 0;
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + .01);
+  } catch (e) {}
+}
+function beep() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  [0, .18, .36].forEach((dt, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
+    g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.linearRampToValueAtTime(.4, t0 + dt + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + dt + .16);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t0 + dt); o.stop(t0 + dt + .17);
+  });
+}
+function fireAlarm() {
+  const next = sorted().find(s => s.t > Date.now());
+  $('#alarmMsg').textContent = next
+    ? `Session complete! ${Math.floor((next.t - Date.now()) / 86400000)} days left until ${next.name}. Take a 5-minute break, then start the next round.`
+    : 'Session complete!';
+  $('#alarm').classList.add('show');
+  beep(); clearInterval(alarmInterval); alarmInterval = setInterval(beep, 1200);
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+}
+$('#btnStopAlarm').addEventListener('click', () => {
+  clearInterval(alarmInterval); $('#alarm').classList.remove('show');
+  timer.remaining = timer.duration; saveTimer(); renderTimer();
+});
+async function requestWake() {
+  if (!$('#keepAwake').checked || !('wakeLock' in navigator)) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+function releaseWake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (timer.endAt) requestWake(); tick(); if (currentView === 'clock') clockLoop(); }
+});
+setPickerFrom(timer.duration);
+
+/* ================= SUBJECT SETTINGS ================= */
+function renderRows() {
+  $('#rows').innerHTML = subjects.map((s, i) => `<div class="row" data-i="${i}">
+    <input class="name" data-k="name" value="${esc(s.name)}" placeholder="Subject name">
+    <input type="date" data-k="date" value="${esc(s.date)}">
+    <input type="time" data-k="time" value="${esc(s.time || '08:30')}">
+    <button class="del" title="Delete">×</button></div>`).join('');
+}
+$('#rows').addEventListener('input', e => {
+  const row = e.target.closest('.row'); if (!row || !e.target.dataset.k) return;
+  subjects[+row.dataset.i][e.target.dataset.k] = e.target.value; saveSubjects(); lastHourIdx = -1; tick();
+});
+$('#rows').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  const i = +e.target.closest('.row').dataset.i;
+  if (confirm(`Delete "${subjects[i].name}"?`)) { subjects.splice(i, 1); saveSubjects(); renderRows(); lastHourIdx = -1; tick(); }
+});
+$('#btnAdd').addEventListener('click', () => {
+  subjects.push({ name: 'New subject', date: '2027-04-30', time: '08:30' }); saveSubjects(); renderRows(); tick();
+});
+$('#btnDefaults').addEventListener('click', () => {
+  if (!confirm('Replace your subjects with the 2027 DSE defaults?')) return;
+  subjects = DEFAULT_SUBJECTS.map(x => ({...x})); saveSubjects(); renderRows(); lastHourIdx = -1; tick();
+});
+
+/* ================= MAIN LOOP ================= */
+function tick() { renderMini(); renderQuote(); renderCountdown(); renderTimer(); }
+tick();
+setInterval(tick, 250);
+const savedView = localStorage.getItem('view');
+if (savedView) { const b = document.querySelector(`#tabs button[data-view="${savedView}"]`); if (b) b.click(); }
+
+/* ================= OFFLINE ================= */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
